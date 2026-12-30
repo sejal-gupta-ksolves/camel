@@ -22,12 +22,14 @@ import java.util.Date;
 import java.util.TimeZone;
 
 import org.apache.camel.language.simple.myconverter.MyCustomDate;
+import org.apache.camel.language.simple.types.SimpleIllegalSyntaxException;
 import org.apache.camel.spi.SimpleLanguageFunctionFactory;
 import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class DateFunctionFactoryTest extends AbstractSimpleFunctionFactoryTestSupport {
 
@@ -101,6 +103,32 @@ public class DateFunctionFactoryTest extends AbstractSimpleFunctionFactoryTestSu
                 evaluate("date-with-timezone:header.birthday:GMT+8:yyyy-MM-dd'T'HH:mm:ss:SSS", String.class));
         assertEquals("1974-04-20T00:55:47:123",
                 evaluate("date-with-timezone:header.birthday:GMT:yyyy-MM-dd'T'HH:mm:ss:SSS", String.class));
+    }
+
+    @Test
+    public void testDateWithTimeZoneValid() {
+        exchange.getIn().setHeader("birthday", new Date(0));
+        String pattern = "yyyy-MM-dd'T'HH:mm";
+        assertEquals("1970-01-01T08:00", evaluate("date-with-timezone:header.birthday:GMT+8:" + pattern, String.class));
+        assertEquals("1970-01-01T08:00", evaluate("date-with-timezone:header.birthday:+08:00:" + pattern, String.class));
+        assertEquals("1970-01-01T08:00", evaluate("date-with-timezone:header.birthday:GMT+08:00:" + pattern, String.class));
+        assertEquals("1970-01-01T08:00", evaluate("date-with-timezone:header.birthday:GMT+8:00:" + pattern, String.class));
+        assertEquals("1970-01-01T01:00",
+                evaluate("date-with-timezone:header.birthday:Europe/Copenhagen:" + pattern, String.class));
+        // short ids that TimeZone accepts
+        assertEquals("1969-12-31T19:00", evaluate("date-with-timezone:header.birthday:EST:" + pattern, String.class));
+        assertEquals("1969-12-31T16:00", evaluate("date-with-timezone:header.birthday:PST:" + pattern, String.class));
+    }
+
+    @Test
+    public void testDateWithTimeZoneUnknown() {
+        exchange.getIn().setHeader("birthday", new Date(0));
+        SimpleIllegalSyntaxException e = assertThrows(SimpleIllegalSyntaxException.class,
+                () -> evaluate("date-with-timezone:header.birthday:Europe/Copenhagn:yyyy-MM-dd", String.class));
+        assertTrue(e.getMessage().contains("Unknown time zone: Europe/Copenhagn"));
+        assertTrue(e.getMessage().contains("Europe/Copenhagen"));
+        assertThrows(SimpleIllegalSyntaxException.class,
+                () -> evaluate("date-with-timezone:header.birthday:GMT+99:yyyy-MM-dd", String.class));
     }
 
     @Test

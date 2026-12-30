@@ -16,6 +16,10 @@
  */
 package org.apache.camel.language.simple.functions;
 
+import java.time.DateTimeException;
+import java.time.ZoneId;
+import java.time.ZoneOffset;
+import java.util.TimeZone;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -47,9 +51,10 @@ public final class DateFunctionFactory implements SimpleLanguageFunctionFactory 
             // a timezone with an offset holds a colon itself, such as GMT+02:00
             Matcher offset = TIMEZONE_WITH_COLON.matcher(remainder.substring(parts[0].length() + 1));
             if (offset.matches()) {
-                return DateExpressionBuilder.dateExpression(parts[0], offset.group(1), offset.group(2));
+                return DateExpressionBuilder.dateExpression(parts[0], validateTimeZone(offset.group(1), function, index),
+                        offset.group(2));
             }
-            return DateExpressionBuilder.dateExpression(parts[0], parts[1], parts[2]);
+            return DateExpressionBuilder.dateExpression(parts[0], validateTimeZone(parts[1], function, index), parts[2]);
         }
 
         remainder = ifStartsWithReturnRemainder("date:", function);
@@ -63,5 +68,30 @@ public final class DateFunctionFactory implements SimpleLanguageFunctionFactory 
         }
 
         return null;
+    }
+
+    /**
+     * {@link TimeZone#getTimeZone(String)} returns GMT for an unknown id, so a typo would format in GMT silently. The
+     * zone is a literal, so it is checked when the expression is parsed. The short ids (EST, PST, ...) and the custom
+     * ids (GMT+8, GMT+8:00) that TimeZone accepts keep working. An offset such as +08:00 is turned into GMT+08:00.
+     */
+    private static String validateTimeZone(String id, String function, int index) {
+        try {
+            ZoneId zone = ZoneId.of(id, ZoneId.SHORT_IDS).normalized();
+            // TimeZone does not know the offset forms +08:00 and UTC+8, but it knows GMT+08:00
+            if (zone instanceof ZoneOffset offset) {
+                return offset.getTotalSeconds() == 0 ? "GMT" : "GMT" + offset.getId();
+            }
+            return id;
+        } catch (DateTimeException e) {
+            // TimeZone accepts the custom form GMT+8:00 as well, and returns a zone with that id
+            if (id.startsWith("GMT") && !"GMT".equals(TimeZone.getTimeZone(id).getID())) {
+                return id;
+            }
+            throw new SimpleParserException(
+                    "Unknown time zone: " + id + " in function: " + function
+                                            + ". Use a Java zone id, such as Europe/Copenhagen, GMT+8, GMT+08:00 or +08:00",
+                    index);
+        }
     }
 }

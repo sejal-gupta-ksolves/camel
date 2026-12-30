@@ -411,7 +411,7 @@ Convert such a value to a `Date` first, for example in a processor or a bean.
 |`date:millis` | `long` | Returns the current timestamp as millis in unix epoch.
 |`date:command` | `Date` | Evaluates to a `java.util.Date` object. Supported commands are: `now` for current timestamp, `exchangeCreated` for the timestamp when the current exchange was created, `header.xxx` to use the `Long/Date` object in the header with the key xxx. `variable.xxx` to use the `Long/Date` in the variable with the key xxx. `exchangeProperty.xxx` to use the `Long/Date` object in the exchange property with the key xxx. `file` for the last modified timestamp of the file (only available with a File consumer). Command accepts offsets such as: `now-24h` or `header.xxx+1h` or `now+1h30m-100`.
 |`date:command:pattern` | `String` | Date formatting using `java.text.SimpleDateFormat` patterns. See `date:command` function for additional documentation on the commands.
-|`date-with-timezone:command:timezone:pattern` | `String` | Date formatting using `java.text.SimpleDateFormat` timezones and patterns. See `date:command` function for additional documentation on the commands.
+|`date-with-timezone:command:timezone:pattern` | `String` | Date formatting using a time zone and `java.text.SimpleDateFormat` patterns. The time zone is a Java zone id, for example `Europe/Copenhagen` or `GMT+8`. An unknown zone id fails when the expression is parsed. See `date:command` function for additional documentation on the commands.
 |====
 
 For example to get the current time use `${date:now}` which is returned as a `java.util.Date` object.

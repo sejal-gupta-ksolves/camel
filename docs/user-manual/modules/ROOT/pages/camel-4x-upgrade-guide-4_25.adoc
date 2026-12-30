@@ -632,6 +632,16 @@ with the values separated by commas, `is null` and `!is null`, and the words `an
 and `!`. The words are operators only in a predicate: in the name of a function, such as `${header.foo and bar}`,
 they are text, as before. `not in` is no longer deprecated.
 
+=== camel-core - simple language: date-with-timezone rejects an unknown time zone
+
+[.upgrade-impact-breaking]#Breaking#
+
+The `date-with-timezone` function of the Simple language formatted a date in GMT when its time zone was unknown, so
+a typo such as `Europe/Copenhagn` gave a wrong result without an error. The zone is now checked when the expression
+is parsed, and an unknown zone fails with an error that lists the valid forms: a Java zone id such as
+`Europe/Copenhagen`, an offset such as `GMT+8`, `GMT+08:00` or `+08:00`, or a short id such as `EST`. A route that
+has an unknown zone fails to start. Correct the zone id, or write `GMT` to keep formatting in GMT.
+
 === camel-core - simple language: method calls on message values use the value unchanged
 
 [.upgrade-impact-behavior]#Behavior change#
